@@ -8,8 +8,10 @@ const router = express.Router();
 // POST /api/orders — create an order from cart items (prices verified server-side)
 router.post('/', protect, async (req, res, next) => {
   try {
-    const { orderItems, shippingAddress, paymentMethod } = req.body;
-    if (!orderItems || orderItems.length === 0) {
+    const { orderItems, shippingAddress, paymentMethod } = req.body || {};
+    // Must be a real array: a plain object used to crash the for..of below
+    // with "orderItems is not iterable" and surface as a 500.
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
       return res.status(400).json({ message: 'No order items' });
     }
     if (!shippingAddress || !shippingAddress.address || !shippingAddress.city) {
@@ -18,6 +20,9 @@ router.post('/', protect, async (req, res, next) => {
 
     const items = [];
     for (const item of orderItems) {
+      if (!item || typeof item !== 'object' || !item.product) {
+        return res.status(400).json({ message: 'Each order item must include a product id' });
+      }
       const product = await Product.findById(item.product);
       if (!product) return res.status(404).json({ message: `Product not found: ${item.product}` });
       const qty = Math.max(1, parseInt(item.qty, 10) || 1);

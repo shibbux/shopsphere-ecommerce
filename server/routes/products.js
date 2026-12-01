@@ -13,7 +13,11 @@ router.get('/', async (req, res, next) => {
 
     const filter = {};
     if (req.query.keyword) {
-      filter.name = { $regex: req.query.keyword, $options: 'i' };
+      // Escape the keyword so it is matched literally. Passing raw user input
+      // into $regex made searches like "phone (" or "[" throw a MongoDB
+      // "Regular expression is invalid" error and surface as a 500.
+      const keyword = String(req.query.keyword).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.name = { $regex: keyword, $options: 'i' };
     }
     if (req.query.category) {
       filter.category = req.query.category;

@@ -169,11 +169,13 @@ shopsphere-ecommerce/
    npm install
    ```
 
-3. **Configure the server environment** — copy the example file and edit it (see [Environment Variables](#-environment-variables)):
+3. **Configure the server environment** — ⚠️ **do not skip this step.** Copy the example file and edit it (see [Environment Variables](#-environment-variables)):
 
    ```bash
    cp .env.example .env
    ```
+
+   > **Before the next steps, make sure MongoDB is actually running** (local `mongod`, Docker, or a MongoDB Atlas cluster) and that `MONGO_URI` in `server/.env` points at it. The seeder and the server both need a live database. If you skip the `.env` file entirely the app still starts — it falls back to `mongodb://127.0.0.1:27017/shopsphere` and a development-only JWT secret, printing loud warnings — but setting up `.env` properly is the intended path.
 
 4. **Seed the database** (creates the demo accounts and 12 products):
 
@@ -196,8 +198,8 @@ All variables live in `server/.env`:
 
 | Variable     | Required | Default | Description                                          |
 | ------------ | -------- | ------- | ---------------------------------------------------- |
-| `MONGO_URI`  | Yes      | —       | MongoDB connection string                            |
-| `JWT_SECRET` | Yes      | —       | Secret used to sign JWTs — use a long random string  |
+| `MONGO_URI`  | Recommended | `mongodb://127.0.0.1:27017/shopsphere` (fallback, with a startup warning) | MongoDB connection string |
+| `JWT_SECRET` | Recommended | Insecure development fallback (with a startup warning) | Secret used to sign JWTs — use a long random string |
 | `PORT`       | No       | `5000`  | Port the API listens on                              |
 
 Example `server/.env`:
@@ -268,6 +270,11 @@ cd client
 npm run build       # outputs to client/dist
 npm run preview     # serves the build on http://localhost:4173
 ```
+
+**Troubleshooting**
+
+- **"Could not connect to MongoDB"** on startup — MongoDB is not running, or `MONGO_URI` in `server/.env` is wrong. Start MongoDB (or fix the URI / use an Atlas connection string) and try again.
+- **Warnings about `MONGO_URI` / `JWT_SECRET` not being set** — you skipped the `.env` step. The app is running on development fallbacks; copy `server/.env.example` to `server/.env` and restart to silence them.
 
 ---
 

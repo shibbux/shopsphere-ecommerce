@@ -50,8 +50,10 @@ app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.originalUrl}` });
 });
 
-// Central JSON error handler
+// Central JSON error handler — always responds with JSON, never leaks a
+// stack trace or internal error detail to the client.
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
   if (err.name === 'CastError') {
     return res.status(400).json({ message: 'Invalid resource id' });
   }
@@ -62,8 +64,16 @@ app.use((err, req, res, next) => {
   if (err.code === 11000) {
     return res.status(400).json({ message: 'Duplicate value for a unique field' });
   }
-  console.error(err.stack);
-  res.status(err.status || 500).json({ message: err.message || 'Server error' });
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Invalid JSON in request body' });
+  }
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) {
+    // Log the real error server-side; the client only gets a generic message.
+    console.error(err.stack || err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+  return res.status(status).json({ message: err.message || 'Request failed' });
 });
 
 const PORT = process.env.PORT || 5000;

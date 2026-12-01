@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
+const getJwtSecret = require('../config/jwt');
 
 const generateToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET || 'dev_secret', { expiresIn: '30d' });
+  jwt.sign({ id: userId }, getJwtSecret(), { expiresIn: '30d' });
 
 module.exports = generateToken;
